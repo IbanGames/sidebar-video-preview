@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- Test page: a looping, audible (very quiet) video, so Zen gives its tab a media card. -->
+<meta charset="utf-8">
+<title>svp test video</title>
+<video id="v" src="/media/test.webm" autoplay loop controls width="640" height="360"></video>
+<script>
+  const label = new URLSearchParams(location.search).get("id") || "a";
+  document.title = `svp test video ${label}`;
+  // ?act: shows in the title whether the page has user activation (scenario-race.js).
+  if (new URLSearchParams(location.search).has("act")) {
+    setInterval(() => {
+      const { hasBeenActive, isActive } = navigator.userActivation;
+      document.title = `act=${hasBeenActive}/${isActive}`;
+    }, 100);
+  }
+</script>

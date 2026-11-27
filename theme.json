@@ -1,0 +1,29 @@
+{
+  "id": "sidebar-video-preview",
+  "name": "Sidebar Video Preview",
+  "description": "Shows the live video of a playing background tab in the sidebar media card.",
+  "readme": "https://raw.githubusercontent.com/IbanGames/sidebar-video-preview/main/README.md",
+  "author": "iban",
+  "version": "1.0.0",
+  "supportsUnload": true,
+  "updatedAt": "2026-11-26T00:00:00Z",
+  "style": {
+    "chrome": "chrome.css"
+  },
+  "scripts": {
+    "sidebar-video-preview.uc.mjs": {
+      "include": [
+        "chrome://browser/content/browser.xhtml"
+      ]
+    }
+  },
+  "tags": [
+    "sidebar",
+    "media",
+    "video"
+  ],
+  "fork": [
+    "zen"
+  ],
+  "homepage": "https://github.com/IbanGames/sidebar-video-preview"
+}

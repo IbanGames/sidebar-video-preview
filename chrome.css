@@ -1,0 +1,131 @@
+/*
+ * Sidebar Video Preview: layout of the video inside Zen's sidebar media card.
+ *
+ * The script puts <div class="svp-video-container"> (holding the video's
+ * <browser>) first in .zen-media-main-vbox. Here it becomes a 16:9 header at the
+ * full width of the card (it bleeds over the card's padding, and its top corners
+ * are the card's own), above the title and the controls. The card grows by its
+ * height.
+ *
+ * It works on Zen's own card, and on the Zia theme (z1n-k/zia) too: Zia's
+ * variables are used, with fallbacks, only when Zia's player card is there
+ * (see the @container query at the end), and nothing of Zia is redrawn.
+ *
+ * Sections: numbers, the video container, hiding it while it takes no room,
+ * room above the toolbar, and the Zia overrides.
+ *
+ * Sine puts this sheet in the USER origin, which loses against Zen's own
+ * (author) rules unless they are !important: hence the !importants wherever
+ * this overrides Zen or Zia.
+ */
+
+/* ---- Numbers ----
+   Zen's card is .zen-media-card { padding: 4px 6px }; the Zia block at the end
+   overrides these for Zia's card. */
+#zen-media-controls-toolbar {
+  --svp-pad-block: 4px;
+  --svp-pad-inline: 6px;
+  --svp-radius: var(--border-radius-medium, 8px);
+  --svp-corner-shape: round;
+
+  @media (-moz-platform: macos) {
+    --svp-radius: calc(var(--border-radius-medium, 8px) - 2px);
+  }
+}
+
+/* ---- The video container ---- */
+.svp-video-container {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  /* over the card's padding, to its top and side edges; below, as much space as
+     the padding leaves around the controls */
+  margin: calc(-1 * var(--svp-pad-block)) calc(-1 * var(--svp-pad-inline)) var(--svp-pad-block);
+  border-radius: var(--svp-radius) var(--svp-radius) 0 0;
+  corner-shape: var(--svp-corner-shape);
+  background: #000;
+  cursor: pointer;
+
+  /* the player is a remote <browser>: it needs a size of its own */
+  > browser {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+  }
+}
+
+.zen-media-card[svp-active] .svp-video-container > browser {
+  opacity: 1;
+}
+
+/* No room taken (the width stays, the player is sized with it):
+   - until the video shows. The script adds the container as soon as it starts,
+     and Zen measures the card when the bar appears (see below): the card must
+     not have grown by then;
+   - on a card stacked behind another one, which peeks out only a few px: it
+     must not become taller than the card in front. */
+.zen-media-card:not([svp-active]) .svp-video-container,
+.zen-media-card[stacked-behind] .svp-video-container {
+  aspect-ratio: auto;
+  height: 0;
+  margin-block: 0;
+}
+
+/* ---- Room for it ----
+   Zen sets the toolbar's height once, from the card as it was when the bar
+   appeared (so without the video), and lets taller cards grow upward over the
+   sidebar. The video stays while the media plays: its height is reserved above
+   the toolbar, so the tabs make room. A percentage margin is a share of the
+   parent's width, which is the toolbar's width too: 56.25% is the 16:9 height. */
+#zen-media-controls-toolbar:has(> .zen-media-card[svp-active]:not([stacked-behind], [hidden])) {
+  margin-top: 56.25% !important;
+}
+
+/* Unconditional, or the margin would jump back when the :has() rule stops
+   matching. The height part is Zen's own transition. */
+#zen-media-controls-toolbar:not([hidden]) {
+  transition:
+    height 0.3s var(--zen-media-stack-easing, ease),
+    margin-top 0.3s var(--zen-media-stack-easing, ease) !important;
+}
+
+/* ---- Zia ----
+   Only when its player card is there: the toolbar then has --zia-media-card-height
+   (set in Zia's own sheet), which the query tests. Its card has a fixed height
+   (64px, 124px while the stack is hovered), a squircle shape and its own padding,
+   and its .zen-media-main-vbox is a grid with every item placed by hand. So:
+   - the video gets a row of its own above them (an implicit one: line -5 comes
+     before the three explicit rows), across all columns;
+   - the fixed heights get the video's added. The toolbar is a size container, so
+     on a card 56.25cqw is the 16:9 height of a video as wide as the card;
+   - these selectors are more specific than Zia's own (this sheet loads first). */
+@container style(--zia-media-card-height) {
+  .zen-media-card {
+    --svp-pad-block: 9px;
+    --svp-pad-inline: 10px;
+    --svp-radius: calc(var(--zia-media-radius, 12.5px) * var(--zia-squircle-grow, 1));
+    --svp-corner-shape: var(--zia-squircle, round);
+  }
+
+  .zen-media-main-vbox > .svp-video-container {
+    grid-column: 1 / -1;
+    grid-row: -5 / -4;
+  }
+
+  #zen-media-controls-toolbar .zen-media-card[svp-active]:not([stacked-behind], [hidden]) {
+    height: calc(var(--zia-media-card-height, 64px) + 56.25cqw) !important;
+
+    /* Zia centres the rows, which can leave a pixel of card above the video */
+    .zen-media-main-vbox {
+      align-content: start !important;
+    }
+  }
+
+  #zen-media-controls-toolbar:hover .zen-media-card[svp-active]:not([stacked-behind], [hidden]) {
+    height: calc(var(--zia-media-card-height-open, 124px) + 56.25cqw) !important;
+  }
+}
